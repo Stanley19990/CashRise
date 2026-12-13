@@ -10,12 +10,15 @@ import { CurrencyProvider } from "@/contexts/CurrencyContext"
 export const metadata: Metadata = {
   title: "CashRise - World's First AI Investment Platform",
   description: "Invest in AI-powered earning machines, watch ads, and grow your earnings with CashRise.",
-  generator: "v0.dev",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/cashrise-logo.svg",
-    shortcut: "/cashrise-logo.svg",
-    apple: "/cashrise-logo.svg"
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/cashrise-logo.svg", type: "image/svg+xml" }
+    ],
+    shortcut: "/icons/icon-192.png",
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }]
   },
   appleWebApp: {
     capable: true,
@@ -27,7 +30,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
   themeColor: "#0f0f1a"
 }

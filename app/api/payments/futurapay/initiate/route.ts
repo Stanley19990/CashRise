@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import crypto from "crypto"
 import { createServiceClient, requireAuthenticatedUser } from "@/lib/server-auth"
-import { convertToXAF, normalizeCountry } from "@/lib/currency"
+import { convertFromXAF, convertToXAF, normalizeCountry } from "@/lib/currency"
 
 export const runtime = "nodejs"
 
@@ -87,11 +87,12 @@ export async function POST(request: NextRequest) {
     if (auth.response) return auth.response
 
     const body = await request.json()
-    const amount = Number(body.amount)
+    let amount = Number(body.amount)
+    const transactionType = body.type || "deposit"
     const currency = String(body.currency || "XAF").toUpperCase()
     const country = normalizeCountry(body.country || body.country_code || "CM")
 
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (transactionType !== "machine_purchase" && (!Number.isFinite(amount) || amount <= 0)) {
       return NextResponse.json({ success: false, error: "Invalid payment amount" }, { status: 400 })
     }
 
@@ -124,8 +125,40 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    let machineId: number | null = null
+
+    if (transactionType === "machine_purchase") {
+      // Never trust a browser-supplied price for a machine. The server reads the
+      // catalogue price and derives the local-currency amount from it.
+      machineId = Number(body.machineId ?? body.metadata?.machineId)
+
+      if (!Number.isInteger(machineId) || machineId <= 0) {
+        return NextResponse.json({ success: false, error: "Missing machineId" }, { status: 400 })
+      }
+
+      const { data: machineRow, error: machineError } = await supabase
+        .from("machine_types")
+        .select("id, price, is_active")
+        .eq("id", machineId)
+        .maybeSingle()
+
+      if (machineError) {
+        console.error("Machine price lookup failed:", machineError)
+        return NextResponse.json({ success: false, error: "Could not load the machine price" }, { status: 500 })
+      }
+
+      if (!machineRow || machineRow.is_active === false) {
+        return NextResponse.json({ success: false, error: "This machine is not available" }, { status: 400 })
+      }
+
+      amount = convertFromXAF(Number(machineRow.price), currency)
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return NextResponse.json({ success: false, error: "Invalid payment amount" }, { status: 400 })
+    }
+
     const amountXAF = convertToXAF(amount, currency)
-    const transactionType = body.type || "deposit"
     const transactionAmount = transactionType === "machine_purchase" ? -Math.abs(amountXAF) : amountXAF
     const customerTransactionId = await makeCustomerTransactionId(supabase)
 
@@ -146,6 +179,7 @@ export async function POST(request: NextRequest) {
           local_currency: currency,
           country_code: country.code,
           purpose: body.purpose || "wallet_deposit",
+          ...(machineId ? { machineId } : {}),
           ...(body.metadata || {})
         }
       })

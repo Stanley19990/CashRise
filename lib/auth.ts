@@ -3,10 +3,8 @@ import { supabase, type User, type MachineType, type UserMachine } from "./supab
 // Export User type for other components to use
 export type { User, MachineType, UserMachine }
 
-const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || "")
-  .split(",")
-  .map((email) => email.trim().toLowerCase())
-  .filter(Boolean)
+// Admin membership is decided server-side (ADMIN_EMAILS + /api/admin/me).
+// The browser must never receive the allow-list.
 export type AdReward = {
   amount: number
 }
@@ -110,8 +108,8 @@ export const authService ={
     }
   },
 
-  isAdmin(email: string): boolean {
-    return ADMIN_EMAILS.includes(email.trim().toLowerCase())
+  isAdmin(_email?: string | null): boolean {
+    return false
   },
 
   async getMachines(): Promise<MachineType[]> {

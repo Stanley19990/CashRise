@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import { LogOut, Wallet, Users, Shield, CheckCircle, AlertCircle, Clock, Cpu } from "lucide-react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { authService } from "@/lib/auth"
 import { useState, useEffect } from "react"
 import { VerificationModal } from "@/components/verification-modal"
 import { supabase } from "@/lib/supabase"
@@ -131,7 +130,8 @@ export function DashboardHeader() {
     setVerificationModalOpen(true)
   }
 
-  const isAdmin = user?.email ? authService.isAdmin(user.email) : false
+  // Admin navigation stays hidden until the server verdict is wired into the header.
+  const isAdmin = false
 
   // Get user's display name - fallback to username, then email, then "User"
   const getDisplayName = () => {

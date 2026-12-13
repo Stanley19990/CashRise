@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 import { createSupabaseAdmin } from "./supabaseAdmin"
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || process.env.NEXT_PUBLIC_ADMIN_EMAILS || "")
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "")
   .split(",")
   .map((email) => email.trim().toLowerCase())
   .filter(Boolean)
@@ -14,7 +14,7 @@ export async function verifyAdminAuth(request: NextRequest) {
     }
 
     if (ADMIN_EMAILS.length === 0) {
-      return { isValid: false, error: "ADMIN_EMAILS or NEXT_PUBLIC_ADMIN_EMAILS is not configured" }
+      return { isValid: false, error: "ADMIN_EMAILS is not configured" }
     }
 
     const token = authHeader.split(" ")[1]

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import crypto from "crypto"
 import { createServiceClient } from "@/lib/server-auth"
 import { convertToXAF } from "@/lib/currency"
 import { fulfillMachinePurchase } from "@/lib/payment-fulfillment"
@@ -7,7 +8,44 @@ const successfulStatuses = new Set(["completed", "success", "successful"])
 
 export async function POST(request: Request) {
   try {
-    const payload = await request.json()
+    const rawBody = await request.text()
+
+    // A signed webhook is proof of origin. Reject any request whose signature
+    // does not match instead of trusting the body.
+    if (process.env.FUTURAPAY_WEBHOOK_SECRET) {
+      const signature =
+        request.headers.get("x-futurapay-signature") ||
+        request.headers.get("x-signature") ||
+        request.headers.get("signature")
+
+      if (!signature) {
+        console.warn("Futurapay webhook signature header missing; request rejected.")
+        return NextResponse.json({ message: "Missing signature" }, { status: 401 })
+      }
+
+      const expected = crypto
+        .createHmac("sha256", process.env.FUTURAPAY_WEBHOOK_SECRET)
+        .update(rawBody)
+        .digest("hex")
+
+      const provided = signature.replace(/^sha256=/i, "").trim()
+      const matches =
+        provided.length === expected.length &&
+        crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(expected))
+
+      if (!matches) {
+        console.warn("Futurapay webhook signature mismatch; request rejected.")
+        return NextResponse.json({ message: "Invalid signature" }, { status: 401 })
+      }
+    }
+
+    let payload: any = {}
+    try {
+      payload = JSON.parse(rawBody)
+    } catch {
+      return NextResponse.json({ message: "Invalid JSON body" }, { status: 400 })
+    }
+
     const {
       transaction_id,
       status,

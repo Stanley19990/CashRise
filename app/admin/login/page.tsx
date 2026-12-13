@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { CashRiseLogo } from "@/components/cashrise-logo"
-import { authService } from "@/lib/auth"
+import { apiFetch } from "@/lib/api-client"
 import { supabase } from "@/lib/supabase"
 
 export default function AdminLoginPage() {
@@ -33,7 +33,10 @@ export default function AdminLoginPage() {
       return
     }
 
-    if (authService.isAdmin(data.user.email)) {
+    // The server owns the admin allow-list; the browser only asks for a verdict.
+    const adminCheck = await apiFetch<{ isAdmin: boolean }>("/api/admin/me")
+
+    if (adminCheck.ok && adminCheck.data?.isAdmin === true) {
       toast.success("Admin login successful!")
       router.push("/admin")
     } else {
@@ -90,7 +93,7 @@ export default function AdminLoginPage() {
             </Button>
 
             <div className="text-xs text-slate-400 text-center mt-4">
-              Use a Supabase account listed in NEXT_PUBLIC_ADMIN_EMAILS.
+              Use an account that has been granted administrator access.
             </div>
           </form>
         </CardContent>

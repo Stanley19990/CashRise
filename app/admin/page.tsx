@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/hooks/use-auth"
-import { authService } from "@/lib/auth"
+import { apiFetch } from "@/lib/api-client"
 import { AdminHeader } from "@/components/admin-header"
 import { AdminStats } from "@/components/admin-stats"
 import { UserManagement } from "@/components/user-management"
@@ -14,26 +14,38 @@ import { AdminWallet } from "@/components/admin-wallet"
 
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false)
+  const [checkingAdmin, setCheckingAdmin] = useState(true)
   const { user, loading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
     if (loading) return
 
-    if (user?.email && authService.isAdmin(user.email)) {
-      setIsAdmin(true)
+    if (!user) {
+      setIsAdmin(false)
+      setCheckingAdmin(false)
+      router.push("/admin/login")
       return
     }
 
-    setIsAdmin(false)
-    if (!user) {
-      router.push("/admin/login")
-    } else {
-      router.push("/dashboard")
+    let cancelled = false
+
+    apiFetch<{ isAdmin: boolean }>("/api/admin/me").then((result) => {
+      if (cancelled) return
+
+      const allowed = result.ok && result.data?.isAdmin === true
+      setIsAdmin(allowed)
+      setCheckingAdmin(false)
+
+      if (!allowed) router.push("/dashboard")
+    })
+
+    return () => {
+      cancelled = true
     }
   }, [loading, router, user])
 
-  if (loading) {
+  if (loading || checkingAdmin) {
     return (
       <div className="min-h-screen bg-[#070b13] flex items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-emerald-400"></div>
