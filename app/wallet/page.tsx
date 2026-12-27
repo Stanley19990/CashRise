@@ -243,7 +243,7 @@ export default function WalletPage() {
       <FloatingParticles />
       <div className="relative z-10">
         <DashboardHeader />
-        <main className="container mx-auto px-4 py-6 lg:py-8 space-y-6 lg:space-y-8">
+        <main className="cr-page-enter container mx-auto px-4 py-6 lg:py-8 space-y-6 lg:space-y-8">
           <div className="text-center mb-6 lg:mb-8">
             <h1 className="text-2xl lg:text-3xl font-bold cr-title cr-hero-text mb-2">My Wallet</h1>
             <p className="text-slate-400 text-sm lg:text-base">
@@ -259,7 +259,7 @@ export default function WalletPage() {
             </div>
 
             <div className="space-y-6 lg:space-y-8">
-              <div className="p-6 cr-glass rounded-2xl">
+              <div className="p-6 cr-glass cr-motion-card rounded-2xl">
                 <h3 className="font-bold text-cyan-200 text-lg mb-2">Deposit</h3>
                 <p className="text-slate-400 text-sm mb-4">
                   Add funds using the payment methods available in your country.
@@ -301,7 +301,7 @@ export default function WalletPage() {
                 )}
               </div>
 
-              <div className="p-6 cr-glass rounded-2xl">
+              <div className="p-6 cr-glass cr-motion-card rounded-2xl">
                 <h3 className="font-bold text-cyan-200 text-lg mb-2">Withdrawals</h3>
                 <p className="text-slate-400 text-sm mb-4">
                   Withdrawals open 30 days after your first machine purchase and after approved KYC. Approved requests are reviewed in less than 24 hours.
@@ -395,12 +395,13 @@ export default function WalletPage() {
             </div>
           </div>
 
-          <div className="mt-8 p-6 cr-glass rounded-2xl">
+          <div className="mt-8 p-6 cr-glass cr-motion-card rounded-2xl">
             <h3 className="font-bold text-cyan-200 text-lg mb-4">Your Referrals & Bonuses</h3>
             {referrals.length === 0 ? (
               <p className="text-slate-400">You have no referrals yet.</p>
             ) : (
-              <table className="w-full text-sm text-left text-slate-300">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[540px] text-sm text-left text-slate-300">
                 <thead className="text-xs uppercase bg-slate-900/70">
                   <tr>
                     <th className="px-4 py-2">Username</th>
@@ -424,6 +425,7 @@ export default function WalletPage() {
                   })}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
         </main>

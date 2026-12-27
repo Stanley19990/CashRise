@@ -181,7 +181,7 @@ export default function ReferralsPage() {
       <div className="relative z-10">
         <DashboardHeader />
 
-        <main className="container mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6 lg:py-8 space-y-4 sm:space-y-6 lg:space-y-8">
+        <main className="cr-page-enter container mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6 lg:py-8 space-y-4 sm:space-y-6 lg:space-y-8">
           {loadError && (
             <div role="alert" className="cr-glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-rose-300 text-sm">{loadError}</p>

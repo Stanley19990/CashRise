@@ -273,7 +273,7 @@ export default function DashboardPage() {
       <div className="relative z-10">
         <DashboardHeader />
 
-        <main className="container mx-auto px-4 py-6 lg:py-8 space-y-6 lg:space-y-8">
+        <main className="cr-page-enter container mx-auto px-4 py-6 lg:py-8 space-y-6 lg:space-y-8">
           {/* Wallet Section with ID for scrolling */}
           <div id="wallet-section">
             <WalletOverview />

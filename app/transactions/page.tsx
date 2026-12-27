@@ -128,7 +128,7 @@ export default function TransactionsPage() {
       <div className="relative z-10">
         <DashboardHeader />
         
-        <main className="container mx-auto px-4 py-8">
+        <main className="cr-page-enter container mx-auto px-4 py-8">
           <div className="max-w-6xl mx-auto space-y-8">
             {/* Page Header */}
             <div className="text-center mb-8">

@@ -61,7 +61,7 @@ function LandingPageContent() {
   }
 
   return (
-    <main className="min-h-screen relative overflow-hidden">
+    <main className="cr-page-enter min-h-screen relative overflow-hidden">
       <div className="cr-backdrop cr-grid"></div>
       <FloatingParticles />
       <HeroSection />

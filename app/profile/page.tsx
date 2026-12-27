@@ -44,7 +44,7 @@ export default function ProfilePage() {
       <FloatingParticles />
       <div className="relative z-10">
         <DashboardHeader />
-        <main className="container mx-auto max-w-md px-4 py-6 space-y-5">
+        <main className="cr-page-enter container mx-auto max-w-md px-4 py-6 space-y-5">
           <section className="cr-glass rounded-2xl p-5">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-cyan-400/15 text-cyan-200">

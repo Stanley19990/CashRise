@@ -528,9 +528,10 @@ const isDiscounted = (price: number) => {
               return (
                 <Card
                   key={machine.id}
-                  className={`cr-glass cr-card-3d transition-all duration-300 ${
+                  className={`cr-glass cr-card-3d cr-motion-card cr-page-enter transition-all duration-300 ${
                     !machine.is_available ? "opacity-90" : ""
                   } ${isProcessing ? "border-cyan-400/60 shadow-[0_0_30px_rgba(55,199,255,0.35)]" : ""}`}
+                  style={{ animationDelay: `${Math.min(index * 55, 330)}ms` }}
                 >
                   <CardHeader className="pb-4">
                     <div className="flex items-center justify-between mb-3">

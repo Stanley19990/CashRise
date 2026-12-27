@@ -29,7 +29,7 @@ export default function MachineStorePage() {
       <FloatingParticles />
       <div className="relative z-10">
         <DashboardHeader />
-        <main className="container mx-auto max-w-6xl px-4 py-6">
+        <main className="cr-page-enter container mx-auto max-w-6xl px-4 py-6">
           <MachineMarketplace onPurchaseSuccess={refreshUser} />
         </main>
       </div>

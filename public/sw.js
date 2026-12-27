@@ -9,7 +9,7 @@
  *   - /api/*, auth and non-GET: always network, never cached.
  */
 
-const VERSION = "cashrise-v2"
+const VERSION = "cashrise-v3"
 const SHELL_CACHE = `${VERSION}-shell`
 const STATIC_CACHE = `${VERSION}-static`
 const PRECACHE_URLS = ["/", "/cashrise-logo.svg", "/icons/icon-192.png", "/icons/icon-512.png"]

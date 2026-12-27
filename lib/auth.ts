@@ -323,8 +323,8 @@ async getUserMachines(userId: string): Promise<UserMachine[]> {
 
   async addReferralBonus(referrerId: string, referredId: string): Promise<void> {
     try {
-      // Signup only records eligibility. Payment fulfillment credits the
-      // referral after a confirmed successful machine purchase.
+      // Signup records eligibility. The shared payment fulfillment path
+      // credits the bonus after a successful machine purchase.
       const { error } = await supabase.from("referrals").insert({
         referrer_id: referrerId,
         referred_id: referredId,

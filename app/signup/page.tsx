@@ -43,11 +43,11 @@ export default function SignupPage() {
   }
 
   const handleLoginRedirect = () => {
-    router.push("/login")
+    router.push("/?login=true")
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex flex-col items-center justify-center p-3 sm:p-4">
+    <div className="cr-page-enter min-h-screen relative overflow-hidden flex flex-col items-center justify-center p-3 sm:p-4">
       <div className="cr-backdrop cr-grid"></div>
       {!showModal && (
         <div className="text-center relative z-10">

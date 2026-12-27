@@ -31,7 +31,7 @@ export default function MachinesPage() {
       <FloatingParticles />
       <div className="relative z-10">
         <DashboardHeader />
-        <main className="container mx-auto max-w-5xl px-4 py-6 space-y-6">
+        <main className="cr-page-enter container mx-auto max-w-5xl px-4 py-6 space-y-6">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h1 className="cr-title cr-hero-text text-2xl font-bold">Machines</h1>

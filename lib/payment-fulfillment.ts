@@ -194,7 +194,6 @@ export async function processReferralBonusForMachine(
     return { paid: false, message: "Invalid user or machine" }
   }
 
-  // Referral rewards require a successful machine purchase transaction.
   const { data: successfulPurchase, error: purchaseError } = await supabase
     .from("transactions")
     .select("id")
