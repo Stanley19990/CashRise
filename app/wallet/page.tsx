@@ -9,6 +9,7 @@ import { FloatingParticles } from "@/components/floating-particles"
 import { PaymentSelector } from "@/components/PaymentSelector"
 import { TransactionHistory } from "@/components/transaction-history"
 import { WalletBalance } from "@/components/wallet-balance"
+import { ScrollReveal } from "@/components/scroll-reveal"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/hooks/use-auth"
 import { convertToXAF } from "@/lib/currency"
@@ -253,13 +254,14 @@ export default function WalletPage() {
 
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
             <div className="xl:col-span-2 space-y-6 lg:space-y-8">
-              <WalletBalance wallet={currentBalance} />
-              <EarningsConverter />
-              <TransactionHistory transactions={transactions} />
+              <ScrollReveal><WalletBalance wallet={currentBalance} /></ScrollReveal>
+              <ScrollReveal delay={70}><EarningsConverter /></ScrollReveal>
+              <ScrollReveal delay={140}><TransactionHistory transactions={transactions} /></ScrollReveal>
             </div>
 
             <div className="space-y-6 lg:space-y-8">
-              <div className="p-6 cr-glass cr-motion-card rounded-2xl">
+              <ScrollReveal delay={80}>
+              <div className="p-4 sm:p-6 cr-glass cr-motion-card rounded-2xl">
                 <h3 className="font-bold text-cyan-200 text-lg mb-2">Deposit</h3>
                 <p className="text-slate-400 text-sm mb-4">
                   Add funds using the payment methods available in your country.
@@ -300,8 +302,10 @@ export default function WalletPage() {
                   </div>
                 )}
               </div>
+              </ScrollReveal>
 
-              <div className="p-6 cr-glass cr-motion-card rounded-2xl">
+              <ScrollReveal delay={150}>
+              <div className="p-4 sm:p-6 cr-glass cr-motion-card rounded-2xl">
                 <h3 className="font-bold text-cyan-200 text-lg mb-2">Withdrawals</h3>
                 <p className="text-slate-400 text-sm mb-4">
                   Withdrawals open 30 days after your first machine purchase and after approved KYC. Approved requests are reviewed in less than 24 hours.
@@ -392,15 +396,37 @@ export default function WalletPage() {
                   </p>
                 )}
               </div>
+              </ScrollReveal>
             </div>
           </div>
 
-          <div className="mt-8 p-6 cr-glass cr-motion-card rounded-2xl">
+          <ScrollReveal delay={100}>
+          <div className="mt-8 p-4 sm:p-6 cr-glass cr-motion-card rounded-2xl">
             <h3 className="font-bold text-cyan-200 text-lg mb-4">Your Referrals & Bonuses</h3>
             {referrals.length === 0 ? (
               <p className="text-slate-400">You have no referrals yet.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="space-y-3 sm:hidden">
+                {referrals.map((ref) => {
+                  const referredUser = firstRelation<any>(ref.referred_user)
+                  return (
+                    <article key={ref.id} className="rounded-xl border border-white/[0.06] bg-slate-950/45 p-3.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-white">{referredUser?.username ?? "New member"}</p>
+                          <p className="mt-0.5 truncate text-xs text-slate-400">{referredUser?.email ?? "Referral"}</p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-200">
+                          {formatMoney(toNumber(ref.bonus))}
+                        </span>
+                      </div>
+                      <p className="mt-3 text-xs text-slate-500">Joined {formatDate(ref.referral_date)}</p>
+                    </article>
+                  )
+                })}
+              </div>
+              <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[540px] text-sm text-left text-slate-300">
                 <thead className="text-xs uppercase bg-slate-900/70">
                   <tr>
@@ -426,8 +452,10 @@ export default function WalletPage() {
                 </tbody>
               </table>
               </div>
+              </>
             )}
           </div>
+          </ScrollReveal>
         </main>
       </div>
       <Toaster position="top-right" />

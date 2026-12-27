@@ -212,7 +212,7 @@ export function EarningsConverter() {
   if (!user) return null
 
   return (
-    <Card className="cr-glass">
+    <Card className="cr-glass cr-motion-card">
       <CardHeader>
         <CardTitle className="flex items-center space-x-2">
           <ArrowRightLeft className="h-5 w-5 text-amber-300" />
@@ -222,7 +222,7 @@ export function EarningsConverter() {
       <CardContent>
         <div className="space-y-4">
           {/* Current Balances */}
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
             <div className="bg-slate-900/60 rounded-2xl p-3 text-center border border-cyan-400/10">
               <div className="flex items-center justify-center space-x-2 mb-1">
                 <Zap className="h-4 w-4 text-cyan-300" />

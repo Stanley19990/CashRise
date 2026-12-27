@@ -293,7 +293,7 @@ export function MyMachines({ onRefresh }: MyMachinesProps) {
 
   if (loading) {
     return (
-      <Card className="cr-glass">
+      <Card className="cr-glass cr-motion-card">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Zap className="h-5 w-5 text-emerald-300" />
@@ -310,7 +310,7 @@ export function MyMachines({ onRefresh }: MyMachinesProps) {
   }
 
   return (
-    <Card className="cr-glass">
+    <Card className="cr-glass cr-motion-card">
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center space-x-2">
@@ -365,17 +365,17 @@ export function MyMachines({ onRefresh }: MyMachinesProps) {
               return (
                 <Card
                   key={machine.id}
-                  className="cr-glass cr-card-3d transition-all duration-300"
+                  className="cr-glass cr-card-3d cr-motion-card transition-all duration-300"
                 >
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between mb-6">
-                      <div className="flex items-center space-x-4">
-                        <div className={`p-4 bg-gradient-to-r ${gradientClass} rounded-2xl shadow-lg`}>
+                  <CardContent className="p-4 sm:p-6">
+                    <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                        <div className={`shrink-0 rounded-xl bg-gradient-to-r p-3 shadow-lg sm:rounded-2xl sm:p-4 ${gradientClass}`}>
                           {getMachineIcon(index)}
                         </div>
                         <div>
-                          <h3 className="font-bold text-white text-xl">{machineData.name}</h3>
-                          <p className="text-sm text-slate-300">4K Ultra Gaming AI • Premium Network Access</p>
+                          <h3 className="break-words text-lg font-bold text-white sm:text-xl">{machineData.name}</h3>
+                          <p className="text-xs text-slate-300 sm:text-sm">4K Ultra Gaming AI • Premium Network Access</p>
                           <p className="text-xs text-slate-400 mt-1">
                             Purchased: {new Date(machine.purchased_at).toLocaleDateString()}
                             {machine.activated_at && (
@@ -384,7 +384,7 @@ export function MyMachines({ onRefresh }: MyMachinesProps) {
                           </p>
                         </div>
                       </div>
-                      <div className="flex flex-col items-end space-y-2">
+                      <div className="flex flex-row flex-wrap items-center gap-2 sm:flex-col sm:items-end">
                         {isMining ? (
                           <Badge variant="default" className="bg-cyan-500/10 text-cyan-200 border-cyan-500/20 px-3 py-1">
                             <div className="w-2 h-2 bg-cyan-300 rounded-full animate-pulse mr-2"></div>
@@ -452,29 +452,29 @@ export function MyMachines({ onRefresh }: MyMachinesProps) {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-                      <div className="bg-slate-900/60 rounded-2xl p-4 text-center border border-cyan-400/10">
+                    <div className="mb-5 grid grid-cols-2 gap-2 sm:mb-6 sm:grid-cols-4 sm:gap-4">
+                      <div className="rounded-xl border border-cyan-400/10 bg-slate-900/60 p-3 text-center sm:rounded-2xl sm:p-4">
                         <div className="text-xs text-slate-400 mb-1">Available Now</div>
                         <div className="text-lg font-bold text-emerald-300">
                           {canClaim ? formatMoney(dailyEarnings) : formatMoney(0)}
                         </div>
                       </div>
 
-                      <div className="bg-slate-900/60 rounded-2xl p-4 text-center border border-cyan-400/10">
+                      <div className="rounded-xl border border-cyan-400/10 bg-slate-900/60 p-3 text-center sm:rounded-2xl sm:p-4">
                         <div className="text-xs text-slate-400 mb-1">Daily Rate</div>
                         <div className="text-lg font-bold text-amber-300">
                           {formatMoney(dailyEarnings)}
                         </div>
                       </div>
 
-                      <div className="bg-slate-900/60 rounded-2xl p-4 text-center border border-cyan-400/10">
+                      <div className="rounded-xl border border-cyan-400/10 bg-slate-900/60 p-3 text-center sm:rounded-2xl sm:p-4">
                         <div className="text-xs text-slate-400 mb-1">Total Earned</div>
                         <div className="text-lg font-bold text-amber-200">
                           {formatMoney(totalEarned)}
                         </div>
                       </div>
 
-                      <div className="bg-slate-900/60 rounded-2xl p-4 text-center border border-cyan-400/10">
+                      <div className="rounded-xl border border-cyan-400/10 bg-slate-900/60 p-3 text-center sm:rounded-2xl sm:p-4">
                         <div className="text-xs text-slate-400 mb-1">Status</div>
                         <div className={`text-lg font-bold ${
                           canClaim ? 'text-emerald-300' : 

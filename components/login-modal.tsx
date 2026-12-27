@@ -65,7 +65,7 @@ export function LoginModal({ open, onOpenChange }: LoginModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="cr-auth-dialog cr-glass text-slate-100 max-w-md border border-cyan-400/30">
+      <DialogContent className="cr-auth-dialog cr-glass text-slate-100 max-w-md w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain border border-cyan-400/30">
         <DialogHeader>
           <div className="flex justify-center">
             <CashRiseLogo size={40} />

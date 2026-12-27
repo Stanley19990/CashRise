@@ -209,11 +209,9 @@
 }
 
 .cr-button {
-  background: linear-gradient(120deg, #16d9b6, #37c7ff, #ffb454);
-  background-size: 200% 200%;
-  animation: shimmer 6s ease infinite;
+  background: linear-gradient(120deg, #16d9b6 0%, #37c7ff 100%);
   color: #081319;
-  box-shadow: 0 18px 40px rgba(22, 217, 182, 0.25), 0 8px 24px rgba(55, 199, 255, 0.2);
+  box-shadow: 0 10px 26px rgba(22, 217, 182, 0.17), 0 4px 12px rgba(55, 199, 255, 0.12);
 }
 
 .cr-outline-button {
@@ -265,6 +263,45 @@
   transform: translateY(-3px);
   border-color: rgba(55, 199, 255, 0.35);
   box-shadow: 0 24px 54px rgba(5, 8, 16, 0.52), 0 0 28px rgba(22, 217, 182, 0.08);
+}
+
+.cr-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.985);
+  transition: opacity 560ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 560ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+
+.cr-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+.cr-machine-media::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -65%;
+  width: 32%;
+  transform: rotate(18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.11), transparent);
+  animation: cr-machine-sheen 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes cr-machine-sheen {
+  0%, 25% { left: -65%; opacity: 0; }
+  35% { opacity: 1; }
+  60%, 100% { left: 140%; opacity: 0; }
+}
+
+.cr-auth-dialog[data-state="open"] {
+  animation: cr-dialog-enter 380ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes cr-dialog-enter {
+  from { opacity: 0; transform: translate(-50%, -47%) scale(0.965); filter: blur(5px); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0); }
 }
 
 .cr-auth-dialog {
@@ -358,6 +395,33 @@
 .cr-outline-button:hover { transform: translateY(-1px); filter: brightness(1.08); }
 .cr-button:active,
 .cr-outline-button:active { transform: translateY(0) scale(0.985); }
+
+.cr-motion-card:active { transform: scale(0.995); }
+
+@media (hover: hover) and (pointer: fine) {
+  .cr-motion-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(55, 199, 255, 0.38);
+    box-shadow: 0 26px 56px rgba(5, 8, 16, 0.54), 0 0 32px rgba(22, 217, 182, 0.1);
+  }
+
+  .cr-button:hover,
+  .cr-outline-button:hover { transform: translateY(-2px); filter: brightness(1.08); }
+}
+
+@media (max-width: 640px) {
+  .cr-reveal { transform: translate3d(0, 16px, 0) scale(0.99); }
+
+  .cr-update-banner {
+    gap: 0.55rem;
+    padding: 0.65rem;
+    border-radius: 0.9rem;
+  }
+
+  .cr-update-icon,
+  .cr-update-dismiss { width: 2.25rem; height: 2.25rem; }
+  .cr-update-action { min-height: 2.25rem; padding: 0 0.7rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -499,6 +563,10 @@
   }
 
   .cr-card-3d:hover {
+    transform: none;
+  }
+
+  .cr-motion-card:hover {
     transform: none;
   }
 

@@ -12,6 +12,7 @@ import { FloatingParticles } from "@/components/floating-particles"
 import { LoginModal } from "@/components/login-modal"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
+import { ScrollReveal } from "@/components/scroll-reveal"
 
 function LandingPageContent() {
   const { user, loading } = useAuth()
@@ -64,10 +65,10 @@ function LandingPageContent() {
     <main className="cr-page-enter min-h-screen relative overflow-hidden">
       <div className="cr-backdrop cr-grid"></div>
       <FloatingParticles />
-      <HeroSection />
-      <HowItWorksSection />
-      <TransparencyWidget />
-      <CountrySelector />
+      <ScrollReveal><HeroSection /></ScrollReveal>
+      <ScrollReveal delay={70}><HowItWorksSection /></ScrollReveal>
+      <ScrollReveal delay={120}><TransparencyWidget /></ScrollReveal>
+      <ScrollReveal delay={170}><CountrySelector /></ScrollReveal>
       <LoginModal 
         open={showLoginModal} 
         onOpenChange={setShowLoginModal} 

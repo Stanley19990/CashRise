@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { ShoppingCart, Zap, TrendingUp, Star, Clock, DollarSign, Cpu, BarChart3, Calendar, CircuitBoard } from "lucide-react"
 import { toast } from "sonner"
 import { PaymentModal } from "@/components/payment-modal"
+import { ScrollReveal } from "@/components/scroll-reveal"
 import { supabase } from "@/lib/supabase"
 import { asArray, safeStorageGet, safeStorageSet, toNumber } from "@/lib/safe-data"
 import { useCurrency } from "@/contexts/CurrencyContext"
@@ -492,13 +493,13 @@ const isDiscounted = (price: number) => {
 
   return (
     <>
-      <Card className="cr-glass border border-cyan-400/20">
+      <Card className="cr-glass cr-motion-card border border-cyan-400/20">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <ShoppingCart className="h-6 w-6 text-emerald-300" />
             <span className="text-2xl text-white">CashRise Machine Marketplace</span>
           </CardTitle>
-          <p className="text-slate-400 text-base mt-2">
+          <p className="mt-2 text-sm text-slate-400 sm:text-base">
             Purchase AI-powered gaming machines with ultra-realistic 4K animations that automatically watch ads and grow your earnings 24/7.
           </p>
           
@@ -511,7 +512,7 @@ const isDiscounted = (price: number) => {
           )}
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {databaseMachines.map((machine, index) => {
               const isImageLoaded = imagesLoaded[machine.id]
               const machineImageUrl = getMachineImageUrl(machine)
@@ -526,16 +527,15 @@ const isDiscounted = (price: number) => {
               const isProcessing = purchasing === machine.id
 
               return (
+                <ScrollReveal key={machine.id} className="h-full" delay={Math.min(index * 70, 350)}>
                 <Card
-                  key={machine.id}
-                  className={`cr-glass cr-card-3d cr-motion-card cr-page-enter transition-all duration-300 ${
+                  className={`cr-glass cr-card-3d cr-motion-card h-full transition-all duration-300 ${
                     !machine.is_available ? "opacity-90" : ""
                   } ${isProcessing ? "border-cyan-400/60 shadow-[0_0_30px_rgba(55,199,255,0.35)]" : ""}`}
-                  style={{ animationDelay: `${Math.min(index * 55, 330)}ms` }}
                 >
-                  <CardHeader className="pb-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <CardTitle className="text-xl text-white font-bold">{machine.name}</CardTitle>
+                  <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="text-lg sm:text-xl text-white font-bold">{machine.name}</CardTitle>
                       {!machine.is_available ? (
                         <Badge
                           variant="secondary"
@@ -567,10 +567,10 @@ const isDiscounted = (price: number) => {
                       )}
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-5">
+                  <CardContent className="space-y-4 p-4 pt-2 sm:space-y-5 sm:p-6 sm:pt-2">
                     {/* Machine Image */}
                     <div
-                      className={`aspect-square bg-gradient-to-br ${gradient.bg} rounded-2xl flex items-center justify-center relative overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.4)] transform transition-transform duration-500 hover:scale-105 hover:rotate-1`}
+                      className={`cr-machine-media aspect-[16/10] sm:aspect-square bg-gradient-to-br ${gradient.bg} rounded-2xl flex items-center justify-center relative overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.4)] transform transition-transform duration-500 sm:hover:scale-[1.02]`}
                     >
                       <div className="absolute inset-0 bg-black/10"></div>
                       {hasDatabaseImage ? (
@@ -585,7 +585,7 @@ const isDiscounted = (price: number) => {
                             alt={machine.name}
                             className={`w-full h-full object-cover rounded-xl transition-all duration-500 ${
                               isImageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-                            } hover:scale-110 hover:rotate-1`}
+                            } sm:hover:scale-[1.03]`}
                             onLoad={() => setImagesLoaded(prev => ({ ...prev, [machine.id]: true }))}
                             onError={() => setImagesFailed(prev => ({ ...prev, [machine.id]: true }))}
                           />
@@ -623,12 +623,12 @@ const isDiscounted = (price: number) => {
 
                     {/* Description & Features */}
                     <div>
-                      <p className="text-sm text-slate-300 leading-relaxed mb-3">{machine.description}</p>
+                      <p className="mb-3 line-clamp-3 text-sm leading-relaxed text-slate-300">{machine.description}</p>
                       <div className="grid grid-cols-2 gap-2">
                         {machineFeatures.map((feature, idx) => (
-                          <div key={idx} className="flex items-center space-x-2 text-xs text-slate-400">
+                          <div key={idx} className="flex min-w-0 items-center gap-2 text-xs text-slate-400">
                             <div className={`w-1.5 h-1.5 bg-gradient-to-r ${gradient.button} rounded-full`}></div>
-                            <span>{feature}</span>
+                            <span className="min-w-0 break-words">{feature}</span>
                           </div>
                         ))}
                       </div>
@@ -641,7 +641,7 @@ const isDiscounted = (price: number) => {
                           <DollarSign className="h-4 w-4 text-emerald-300" />
                           <span className="text-sm text-slate-300">Daily Earnings</span>
                         </div>
-                        <span className="text-lg font-bold text-emerald-300">
+                        <span className="text-base font-bold text-emerald-300 sm:text-lg">
                           {formatMoney(dailyEarnings)}
                         </span>
                       </div>
@@ -650,7 +650,7 @@ const isDiscounted = (price: number) => {
                           <Calendar className="h-4 w-4 text-cyan-300" />
                           <span className="text-sm text-slate-300">Monthly Earnings</span>
                         </div>
-                        <span className="text-lg font-bold text-cyan-300">
+                        <span className="text-base font-bold text-cyan-300 sm:text-lg">
                           {formatMoney(monthlyEarnings)}
                         </span>
                       </div>
@@ -666,24 +666,22 @@ const isDiscounted = (price: number) => {
                     {/* Action Buttons */}
                     <div className="space-y-3">
                       {/* Price Display */}
-                      <div className="text-center bg-slate-900/60 rounded-2xl p-4 border border-cyan-400/10">
-{isDiscounted(machinePrice) ? (
-  <>
-    <div className="text-lg text-rose-300 line-through">
-      {formatMoney(machinePrice)}
-    </div>
-    <div className="text-3xl font-bold text-emerald-300 mb-1">
-      {formatMoney(getDiscountedPrice(machinePrice))}
-    </div>
-    <div className="text-xs text-amber-300 font-bold animate-pulse">
-      🔥 5% NEW YEAR DISCOUNT
-    </div>
-  </>
-) : (
-  <div className="text-3xl font-bold text-white mb-1">
-    {formatMoney(machinePrice)}
-  </div>
-)}
+                      <div className="text-center bg-slate-900/60 rounded-2xl p-3 sm:p-4 border border-cyan-400/10">
+                        {isDiscounted(machinePrice) ? (
+                          <>
+                            <div className="text-sm text-rose-300 line-through sm:text-base">
+                              {formatMoney(machinePrice)}
+                            </div>
+                            <div className="mb-1 text-2xl font-bold text-emerald-300 sm:text-3xl">
+                              {formatMoney(getDiscountedPrice(machinePrice))}
+                            </div>
+                            <div className="text-xs font-semibold text-amber-300">5% discount applied</div>
+                          </>
+                        ) : (
+                          <div className="mb-1 text-2xl font-bold text-white sm:text-3xl">
+                            {formatMoney(machinePrice)}
+                          </div>
+                        )}
                         <div className="text-sm text-slate-400">One-time payment</div>
                       </div>
 
@@ -721,6 +719,7 @@ const isDiscounted = (price: number) => {
                     </div>
                   </CardContent>
                 </Card>
+                </ScrollReveal>
               )
             })}
           </div>

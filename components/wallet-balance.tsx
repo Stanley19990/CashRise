@@ -161,7 +161,7 @@ export function WalletBalance({ wallet: initialWallet }: { wallet: number }) {
   const netEarningsXAF = totalEarned - stats.total_withdrawals
 
   return (
-    <Card className="cr-glass">
+    <Card className="cr-glass cr-motion-card">
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
@@ -178,16 +178,16 @@ export function WalletBalance({ wallet: initialWallet }: { wallet: number }) {
         </p>
       </CardHeader>
       <CardContent>
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-6">
           {/* Money Balance */}
-          <div className="bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 border border-emerald-500/20 rounded-2xl p-6">
+          <div className="bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 border border-emerald-500/20 rounded-2xl p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-2">
                 <DollarSign className="h-5 w-5 text-emerald-300" />
                 <span className="text-sm font-medium text-emerald-200">Available Balance</span>
               </div>
             </div>
-            <div className="text-3xl font-bold text-emerald-300 mb-2">
+            <div className="text-2xl sm:text-3xl font-bold text-emerald-300 mb-2 break-words">
               {formatMoney(walletBalance)}
             </div>
             <p className="text-xs text-emerald-100/70">
@@ -196,14 +196,14 @@ export function WalletBalance({ wallet: initialWallet }: { wallet: number }) {
           </div>
 
           {/* CR Balance */}
-          <div className="bg-gradient-to-br from-cyan-500/10 to-blue-500/10 border border-cyan-500/20 rounded-2xl p-6">
+          <div className="bg-gradient-to-br from-cyan-500/10 to-blue-500/10 border border-cyan-500/20 rounded-2xl p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-2">
                 <Coins className="h-5 w-5 text-cyan-300" />
                 <span className="text-sm font-medium text-cyan-200">CR Balance</span>
               </div>
             </div>
-            <div className="text-3xl font-bold text-cyan-300 mb-2">
+            <div className="text-2xl sm:text-3xl font-bold text-cyan-300 mb-2 break-words">
               {edBalance.toFixed(2)} CR
             </div>
             <p className="text-xs text-cyan-200/70">
@@ -213,7 +213,7 @@ export function WalletBalance({ wallet: initialWallet }: { wallet: number }) {
         </div>
 
         {/* Earnings Summary */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 mt-5 sm:mt-6">
           {/* Total Lifetime Earnings */}
           <div className="bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/20 rounded-2xl p-4">
             <div className="flex items-center space-x-2 mb-2">

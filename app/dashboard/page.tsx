@@ -9,6 +9,7 @@ import { MachineMarketplace } from "@/components/machine-marketplace"
 import { MyMachines } from "@/components/my-machines"
 import { EarningsChart } from "@/components/earnings-chart"
 import { FloatingParticles } from "@/components/floating-particles"
+import { ScrollReveal } from "@/components/scroll-reveal"
 import { Toaster, toast } from "sonner"
 import { supabase } from "@/lib/supabase"
 import PromoModal from "@/components/PromoModal"
@@ -275,16 +276,16 @@ export default function DashboardPage() {
 
         <main className="cr-page-enter container mx-auto px-4 py-6 lg:py-8 space-y-6 lg:space-y-8">
           {/* Wallet Section with ID for scrolling */}
-          <div id="wallet-section">
+          <ScrollReveal id="wallet-section">
             <WalletOverview />
-          </div>
+          </ScrollReveal>
 
           <div className="space-y-6 lg:space-y-8">
-            <MachineMarketplace onPurchaseSuccess={refreshDashboard} />
+            <ScrollReveal><MachineMarketplace onPurchaseSuccess={refreshDashboard} /></ScrollReveal>
 
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
               <div className="xl:col-span-2 space-y-6">
-                <EarningsChart />
+                <ScrollReveal><EarningsChart /></ScrollReveal>
                 
                 <div className="cr-glass rounded-2xl p-6">
                   <h3 className="font-bold text-cyan-200 text-lg mb-4">Recent Earnings</h3>
@@ -310,7 +311,7 @@ export default function DashboardPage() {
               </div>
               
               <div className="space-y-6">
-                <MyMachines onRefresh={refreshDashboard} />
+                <ScrollReveal><MyMachines onRefresh={refreshDashboard} /></ScrollReveal>
                 
                 {todaysEarnings?.machineEstimates && todaysEarnings.machineEstimates.length > 0 && (
                   <div className="cr-glass rounded-2xl p-6">

@@ -130,7 +130,7 @@ export function TransactionHistory({ transactions }: TransactionHistoryProps) {
   }, {})
 
   return (
-    <Card className="cr-glass">
+    <Card className="cr-glass cr-motion-card">
       <CardHeader>
         <CardTitle className="flex items-center space-x-2">
           <History className="h-5 w-5 text-cyan-200" />
@@ -154,7 +154,7 @@ export function TransactionHistory({ transactions }: TransactionHistoryProps) {
                 {dayTransactions.map((transaction: any) => (
                   <div
                     key={transaction.id}
-                    className="flex items-center justify-between p-4 bg-slate-900/60 rounded-2xl border border-cyan-400/10 hover:border-cyan-400/30 transition-colors"
+                    className="flex flex-col gap-3 rounded-2xl border border-cyan-400/10 bg-slate-900/60 p-3 transition-colors hover:border-cyan-400/30 sm:flex-row sm:items-center sm:justify-between sm:p-4"
                   >
                     <div className="flex items-center space-x-3 flex-1 min-w-0">
                       <div className="p-2 bg-slate-800 rounded-xl flex-shrink-0 border border-cyan-400/10">
@@ -181,8 +181,8 @@ export function TransactionHistory({ transactions }: TransactionHistoryProps) {
                       </div>
                     </div>
 
-                    <div className="text-right flex-shrink-0 ml-4">
-                      <div className="flex items-center space-x-2 justify-end">
+                    <div className="ml-11 flex items-center justify-between gap-2 text-left sm:ml-4 sm:block sm:flex-shrink-0 sm:text-right">
+                      <div className="flex items-center justify-end">
                         <span className={`font-semibold ${getAmountColor(transaction.type)}`}>
                           {getAmountPrefix(transaction.type)}
                           {formatTransactionAmount(transaction)}
@@ -190,7 +190,7 @@ export function TransactionHistory({ transactions }: TransactionHistoryProps) {
                       </div>
                       <Badge 
                         variant="secondary" 
-                        className={`${getStatusColor(transaction.status)} mt-1 text-xs`}
+                        className={`${getStatusColor(transaction.status)} text-xs sm:mt-1`}
                       >
                         {transaction.status}
                       </Badge>

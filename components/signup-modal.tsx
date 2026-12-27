@@ -144,7 +144,7 @@ export function SignupModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="cr-auth-dialog cr-glass text-slate-100 max-w-md w-[95vw] sm:w-full max-h-[90vh] overflow-y-auto border border-cyan-400/30">
+      <DialogContent className="cr-auth-dialog cr-glass text-slate-100 max-w-md w-[calc(100vw-1rem)] sm:w-full max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] overflow-y-auto overscroll-contain border border-cyan-400/30">
         <DialogHeader>
           <div className="flex justify-center">
             <CashRiseLogo size={40} />
@@ -187,7 +187,7 @@ export function SignupModal({
               id="fullName"
               value={formData.fullName}
               onChange={(e) => handleInputChange('fullName', e.target.value)}
-              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-10 sm:h-auto"
+              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-11 sm:h-auto"
               required
               placeholder={t("fullNamePlaceholder")}
             />
@@ -202,7 +202,7 @@ export function SignupModal({
               type="email"
               value={formData.email}
               onChange={(e) => handleInputChange('email', e.target.value)}
-              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-10 sm:h-auto"
+              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-11 sm:h-auto"
               required
               placeholder={t("emailPlaceholder")}
             />
@@ -237,7 +237,7 @@ export function SignupModal({
               type="password"
               value={formData.password}
               onChange={(e) => handleInputChange('password', e.target.value)}
-              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-10 sm:h-auto"
+              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-11 sm:h-auto"
               required
               placeholder={t("passwordPlaceholder")}
               minLength={6}
@@ -253,7 +253,7 @@ export function SignupModal({
               type="password"
               value={formData.confirmPassword}
               onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
-              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-10 sm:h-auto"
+              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-11 sm:h-auto"
               required
               placeholder={t("confirmPasswordPlaceholder")}
             />
@@ -267,7 +267,7 @@ export function SignupModal({
               id="referralCode"
               value={referralCode}
               onChange={(e) => setReferralCode(e.target.value)}
-              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-10 sm:h-auto"
+              className="bg-slate-900/70 border-cyan-500/40 text-slate-100 text-sm sm:text-base h-11 sm:h-auto"
               placeholder={t("referralPlaceholder")}
             />
           </div>
@@ -275,7 +275,7 @@ export function SignupModal({
           <Button
             type="submit"
             disabled={loading}
-            className="w-full cr-button text-slate-950 font-bold h-10 sm:h-auto text-sm sm:text-base"
+            className="w-full cr-button text-slate-950 font-bold h-11 sm:h-auto text-sm sm:text-base"
           >
             {loading && <Loader2 className="mr-2 h-3 w-3 sm:h-4 sm:w-4 animate-spin" />}
             {t("createAccount")}
@@ -296,7 +296,7 @@ export function SignupModal({
             type="button"
             onClick={handleSwitchToLogin}
             variant="outline"
-            className="w-full cr-outline-button hover:text-cyan-100 h-10 sm:h-auto text-sm sm:text-base"
+            className="w-full cr-outline-button hover:text-cyan-100 h-11 sm:h-auto text-sm sm:text-base"
           >
             <LogIn className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
             {t("login")}

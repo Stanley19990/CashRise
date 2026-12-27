@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { MyMachines } from "@/components/my-machines"
 import { FloatingParticles } from "@/components/floating-particles"
+import { ScrollReveal } from "@/components/scroll-reveal"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 
@@ -41,7 +42,7 @@ export default function MachinesPage() {
               <Link href="/machines/store">Store</Link>
             </Button>
           </div>
-          <MyMachines onRefresh={refreshUser} />
+          <ScrollReveal><MyMachines onRefresh={refreshUser} /></ScrollReveal>
         </main>
       </div>
     </div>
