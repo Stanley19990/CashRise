@@ -189,6 +189,27 @@ export async function processReferralBonusForMachine(
   userId: string,
   machineId: string
 ) {
+  const machineTypeId = Number.parseInt(machineId, 10)
+  if (!userId || !Number.isInteger(machineTypeId) || machineTypeId <= 0) {
+    return { paid: false, message: "Invalid user or machine" }
+  }
+
+  // Referral rewards require a successful machine purchase transaction.
+  const { data: successfulPurchase, error: purchaseError } = await supabase
+    .from("transactions")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("type", "machine_purchase")
+    .eq("status", "successful")
+    .eq("metadata->>machine_id", String(machineTypeId))
+    .limit(1)
+    .maybeSingle()
+
+  if (purchaseError || !successfulPurchase) {
+    if (purchaseError) console.error("Confirmed machine purchase lookup failed:", purchaseError)
+    return { paid: false, message: purchaseError ? "Could not verify machine purchase" : "No confirmed machine purchase" }
+  }
+
   let referral = await findOrCreateReferral(supabase, userId)
 
   if (!referral?.id || !referral?.referrer_id) {
@@ -198,7 +219,7 @@ export async function processReferralBonusForMachine(
   const referrerId = referral.referrer_id
   const bonusExternalId = `ref_bonus_${referral.id}_${userId}_first_machine`
 
-  const { data: existingByExternalId } = await supabase
+  const { data: existingByExternalId, error: externalIdError } = await supabase
     .from("transactions")
     .select("id")
     .eq("user_id", referrerId)
@@ -206,13 +227,18 @@ export async function processReferralBonusForMachine(
     .eq("external_id", bonusExternalId)
     .maybeSingle()
 
-  const { data: existingByMetadata } = await supabase
+  const { data: existingByMetadata, error: metadataError } = await supabase
     .from("transactions")
     .select("id")
     .eq("user_id", referrerId)
     .eq("type", "referral_bonus")
     .eq("metadata->>referred_user_id", userId)
     .maybeSingle()
+
+  if (externalIdError || metadataError) {
+    console.error("Referral transaction lookup failed:", externalIdError || metadataError)
+    return { paid: false, message: "Could not verify previous referral payment" }
+  }
 
   if (existingByExternalId || existingByMetadata || (referral.bonus || 0) > 0) {
     return { paid: false, message: "Referral bonus already paid" }

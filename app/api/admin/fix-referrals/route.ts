@@ -1,135 +1,91 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createServiceClient } from '@/lib/server-auth'
-import { verifyAdminAuth } from '@/lib/auth-admin'
-import { processReferralBonusForMachine } from '@/lib/payment-fulfillment'
+import { NextRequest, NextResponse } from "next/server"
+import { createServiceClient, requireAuthenticatedUser } from "@/lib/server-auth"
+import { extractMachineId } from "@/lib/fapshi-payments"
+import { processReferralBonusForMachine } from "@/lib/payment-fulfillment"
 
-export const dynamic = 'force-dynamic'
+const adminEmails = (process.env.ADMIN_EMAILS || "chiastanley3@gmail.com,chiastanleymbeng3@gmail.com")
+  .split(",")
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean)
+
+async function getAdminClient(request: NextRequest) {
+  const auth = await requireAuthenticatedUser(request)
+  if (auth.response) return { response: auth.response, supabase: null }
+  if (!auth.user.email || !adminEmails.includes(auth.user.email.toLowerCase())) {
+    return { response: NextResponse.json({ success: false, error: "Administrator access required." }, { status: 403 }), supabase: null }
+  }
+  return { response: null, supabase: createServiceClient() }
+}
 
 export async function POST(request: NextRequest) {
+  const access = await getAdminClient(request)
+  if (access.response) return access.response
+
   try {
-    const adminAuth = await verifyAdminAuth(request)
-    if (!adminAuth.isValid) {
-      return NextResponse.json(
-        { success: false, error: adminAuth.error || 'Admin authentication required' },
-        { status: 403 }
-      )
-    }
+    const supabase = access.supabase!
+    const { data: referrals, error } = await supabase
+      .from("referrals")
+      .select("id, referrer_id, referred_id")
+      .in("status", ["pending", "active"])
+      .or("bonus.is.null,bonus.eq.0")
+      .order("referral_date", { ascending: true })
 
-    const supabase = createServiceClient()
-    const { data: pendingReferrals, error: referralsError } = await supabase
-      .from('referrals')
-      .select('*')
-      .in('status', ['pending', 'active', 'completed'])
-      .or('bonus.is.null,bonus.eq.0')
+    if (error) throw error
 
-    if (referralsError) {
-      return NextResponse.json({ success: false, error: referralsError.message }, { status: 500 })
-    }
-
-    if (!pendingReferrals?.length) {
-      return NextResponse.json({
-        success: true,
-        message: 'No unpaid referrals found',
-        checked: 0,
-        processed: 0,
-        results: []
-      })
-    }
-
-    let processed = 0
+    let bonusesCredited = 0
     const results = []
-
-    for (const referral of pendingReferrals) {
-      const { data: firstMachine, error: machineError } = await supabase
-        .from('user_machines')
-        .select('id, machine_type_id, purchased_at')
-        .eq('user_id', referral.referred_id)
-        .order('purchased_at', { ascending: true })
+    for (const referral of referrals || []) {
+      const { data: purchase, error: purchaseError } = await supabase
+        .from("transactions")
+        .select("metadata, external_id")
+        .eq("user_id", referral.referred_id)
+        .eq("type", "machine_purchase")
+        .eq("status", "successful")
+        .order("created_at", { ascending: true })
         .limit(1)
         .maybeSingle()
 
-      if (machineError) {
-        results.push({
-          referralId: referral.id,
-          status: 'error',
-          message: machineError.message
-        })
+      if (purchaseError) {
+        results.push({ referralId: referral.id, status: "error", message: purchaseError.message })
         continue
       }
 
-      if (!firstMachine?.machine_type_id) {
-        results.push({
-          referralId: referral.id,
-          status: 'pending',
-          message: 'Referred user has not purchased a machine'
-        })
+      const machineId = extractMachineId(purchase)
+      if (!machineId) {
+        results.push({ referralId: referral.id, status: "pending", message: "No confirmed machine purchase" })
         continue
       }
 
-      const result = await processReferralBonusForMachine(
-        supabase,
-        referral.referred_id,
-        String(firstMachine.machine_type_id)
-      )
-
-      if (result.paid) processed++
-
-      results.push({
-        referralId: referral.id,
-        referredUserId: referral.referred_id,
-        referrerId: referral.referrer_id,
-        machineTypeId: firstMachine.machine_type_id,
-        status: result.paid ? 'completed' : 'skipped',
-        message: result.message
-      })
+      const result = await processReferralBonusForMachine(supabase, referral.referred_id, machineId)
+      if (result.paid) bonusesCredited += 1000
+      results.push({ referralId: referral.id, status: result.paid ? "completed" : "unchanged", message: result.message })
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Referral repair completed',
-      checked: pendingReferrals.length,
-      processed,
+      totalChecked: referrals?.length || 0,
+      bonusesCredited,
       results
     })
   } catch (error: any) {
-    console.error('Referral repair error:', error)
-    return NextResponse.json(
-      { success: false, error: error.message || 'Internal server error' },
-      { status: 500 }
-    )
+    console.error("Referral repair failed:", error)
+    return NextResponse.json({ success: false, error: "Referral repair could not be completed." }, { status: 500 })
   }
 }
 
 export async function GET(request: NextRequest) {
+  const access = await getAdminClient(request)
+  if (access.response) return access.response
+
   try {
-    const adminAuth = await verifyAdminAuth(request)
-    if (!adminAuth.isValid) {
-      return NextResponse.json(
-        { success: false, error: adminAuth.error || 'Admin authentication required' },
-        { status: 403 }
-      )
-    }
-
-    const supabase = createServiceClient()
-    const { data: pendingReferrals, error } = await supabase
-      .from('referrals')
-      .select('id, referrer_id, referred_id')
-      .in('status', ['pending', 'active', 'completed'])
-      .or('bonus.is.null,bonus.eq.0')
-
-    if (error) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 500 })
-    }
-
-    return NextResponse.json({
-      success: true,
-      unpaidReferralsCount: pendingReferrals?.length || 0,
-      message: 'Send POST to run the referral repair'
-    })
+    const { count, error } = await access.supabase!
+      .from("referrals")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["pending", "active"])
+      .or("bonus.is.null,bonus.eq.0")
+    if (error) throw error
+    return NextResponse.json({ success: true, pendingReferralsCount: count || 0 })
   } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error.message || 'Internal server error' },
-      { status: 500 }
-    )
+    return NextResponse.json({ success: false, error: "Could not load referral repair status." }, { status: 500 })
   }
 }

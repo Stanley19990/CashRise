@@ -52,8 +52,8 @@ export const authService ={
 
       const newReferralCode = Math.random().toString(36).substr(2, 8).toUpperCase()
       let referrerId: string | null = null
-      if (referralCode) {
-        const { data: referrer } = await supabase.from("users").select("id").eq("referral_code", referralCode).single()
+      if (referralCode && /^[a-z0-9]{1,20}$/i.test(referralCode.trim())) {
+        const { data: referrer } = await supabase.from("users").select("id").ilike("referral_code", referralCode.trim()).maybeSingle()
         if (referrer) referrerId = referrer.id
       }
 
@@ -74,7 +74,7 @@ export const authService ={
         .maybeSingle()
       if (userError) return { user: null, error: userError.message }
 
-      if (referrerId) await this.addReferralBonus(referrerId, userData.id)
+      if (referrerId && referrerId !== userData.id) await this.addReferralBonus(referrerId, userData.id)
       return { user: userData, error: undefined }
     } catch (error: any) {
       return { user: null, error: error?.message || "An unexpected error occurred" }
@@ -323,34 +323,16 @@ async getUserMachines(userId: string): Promise<UserMachine[]> {
 
   async addReferralBonus(referrerId: string, referredId: string): Promise<void> {
     try {
-      await supabase.from("referrals").insert({
+      // Signup only records eligibility. Payment fulfillment credits the
+      // referral after a confirmed successful machine purchase.
+      const { error } = await supabase.from("referrals").insert({
         referrer_id: referrerId,
         referred_id: referredId,
         referral_date: new Date().toISOString(),
-        bonus: 5.0,
-        status: "active",
+        bonus: 0,
+        status: "pending",
       })
-
-      const { data: referrer } = await supabase.from("users").select("wallet_balance").eq("id", referrerId).single()
-
-      if (referrer) {
-        await supabase
-          .from("users")
-          .update({
-            wallet_balance: referrer.wallet_balance + 5.0,
-          })
-          .eq("id", referrerId)
-
-        await supabase.from("earnings").insert({
-          user_id: referrerId,
-          amount: 5.0,
-          currency: "USD",
-          type: "referral",
-          earning_type: "referral",
-          description: "Referral bonus for new user signup",
-          earned_at: new Date().toISOString(),
-        })
-      }
+      if (error && error.code !== "23505") throw error
     } catch (error) {
       console.error("Error adding referral bonus:", error)
     }

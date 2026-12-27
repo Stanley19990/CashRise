@@ -1,5 +1,41 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+export const getFapshiBaseUrl = () => {
+  const configured = process.env.FAPSHI_BASE_URL || process.env.FAPSHI_ENVIRONMENT || "live"
+  const normalized = configured.trim().toLowerCase()
+
+  if (normalized === "sandbox" || normalized === "test") return "https://sandbox.fapshi.com"
+  if (normalized === "live" || normalized === "production") return "https://live.fapshi.com"
+  return configured.replace(/\/+$/, "")
+}
+
+export async function getFapshiPaymentStatus(transId: string) {
+  const apiUser = process.env.FAPSHI_API_USER
+  const apiKey = process.env.FAPSHI_API_KEY
+  if (!apiUser || !apiKey) throw new Error("Payment service is not configured. Please try again later.")
+
+  const response = await fetch(`${getFapshiBaseUrl()}/payment-status/${encodeURIComponent(transId)}`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      apiuser: apiUser,
+      apikey: apiKey
+    },
+    signal: AbortSignal.timeout(12000),
+    cache: "no-store"
+  })
+  const payload = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    const message = payload?.message || payload?.error || "Unable to verify payment status"
+    const error = new Error(message) as Error & { statusCode?: number }
+    error.statusCode = response.status
+    throw error
+  }
+
+  return payload
+}
+
 export const normalizeFapshiStatus = (status: string | null | undefined) => {
   if (!status) return "unknown"
 
@@ -80,7 +116,11 @@ export const extractMachineId = (source: any) => {
   )
 }
 
-export async function ensureFapshiTransaction(supabase: SupabaseClient, payload: any) {
+export async function ensureFapshiTransaction(
+  supabase: SupabaseClient,
+  payload: any,
+  expectedUserId?: string
+) {
   const transId = payload?.transId || payload?.data?.transId
   const externalId = payload?.externalId || payload?.data?.externalId
   const userId = payload?.userId || payload?.data?.userId
@@ -98,7 +138,32 @@ export async function ensureFapshiTransaction(supabase: SupabaseClient, payload:
   if (existing) return existing
 
   const machineId = extractMachineId({ external_id: externalId })
-  if (!userId || !externalId || !machineId) return null
+  if (!userId || !externalId || !machineId || (expectedUserId && userId !== expectedUserId)) return null
+  if (!externalId.startsWith(`MACHINE_${machineId}_${userId}_`)) return null
+
+  const { data: existingByExternalId } = await supabase
+    .from("transactions")
+    .select("id, user_id, amount, type, external_id, fapshi_trans_id, metadata, status, created_at")
+    .eq("external_id", externalId)
+    .eq("user_id", userId)
+    .eq("type", "machine_purchase")
+    .maybeSingle()
+
+  if (existingByExternalId) {
+    const { error: linkError } = await supabase
+      .from("transactions")
+      .update({
+        fapshi_trans_id: transId,
+        status: normalizeFapshiStatus(extractFapshiStatus(payload)),
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", existingByExternalId.id)
+    if (linkError) {
+      console.error("Failed to link recovered Fapshi transaction:", linkError)
+      return null
+    }
+    return { ...existingByExternalId, fapshi_trans_id: transId }
+  }
 
   const { data: machine } = await supabase
     .from("machine_types")

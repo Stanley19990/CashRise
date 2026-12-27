@@ -33,7 +33,7 @@ export default function ReferralsPage() {
   const [pageLoading, setPageLoading] = useState(true)
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
-  const [purchasedReferrals, setPurchasedReferrals] = useState<Record<string, boolean>>({})
+  const [loadError, setLoadError] = useState("")
 
   const REFERRAL_BONUS = 1000
 
@@ -48,178 +48,71 @@ export default function ReferralsPage() {
     }
   }, [user, authLoading, router])
 
-  const generateReferralCode = async (userId: string, username: string): Promise<string> => {
-    const cleanUsername = (username || 'user').replace(/[^a-zA-Z0-9]/g, '').toLowerCase().substring(0, 8)
-    const randomStr = Math.random().toString(36).substring(2, 6).toUpperCase()
-    return `${cleanUsername}${randomStr}`
-  }
-
   const loadReferralData = async () => {
     if (!user) return
     
     setPageLoading(true)
+    setLoadError("")
     try {
-      console.log("🔄 Loading referral data for user:", user.id)
       const { data: sessionData } = await supabase.auth.getSession()
       const statsResponse = await fetch("/api/referrals/stats", {
+        cache: "no-store",
         headers: {
           ...(sessionData.session?.access_token ? { Authorization: `Bearer ${sessionData.session.access_token}` } : {})
         }
-      }).catch(() => null)
-
-      if (statsResponse?.ok) {
-        const statsResult = await statsResponse.json()
-        if (statsResult?.success) {
-          const referrals = statsResult.referrals || []
-          const totalReferrals = referrals.length
-          const totalBonusEarned = referrals.reduce((sum: number, r: any) => sum + toNumber(r.bonus), 0)
-          const pendingReferrals = referrals.filter((r: any) => toNumber(r.bonus) === 0).length
-          const purchasedMap: Record<string, boolean> = {}
-
-          referrals.forEach((referral: any) => {
-            if (referral.referred_id && referral.hasPurchased) {
-              purchasedMap[referral.referred_id] = true
-            }
-          })
-
-          setReferralCode(statsResult.referralCode || "")
-          setPurchasedReferrals(purchasedMap)
-          setReferralStats({
-            totalReferrals,
-            totalBonusEarned,
-            pendingReferrals,
-            referrals
-          })
-          return
-        }
+      })
+      const statsResult = await statsResponse.json()
+      if (!statsResponse.ok || !statsResult?.success) {
+        throw new Error(statsResult?.error || "Could not load referral data")
       }
 
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('referral_code, username')
-        .eq('id', user.id)
-        .single()
-
-      if (userError) {
-        console.error("Error fetching user:", userError)
-        const basicCode = await generateReferralCode(user.id, 'user')
-        setReferralCode(basicCode)
-      } else {
-        let code = userData.referral_code
-        
-        if (!code) {
-          code = await generateReferralCode(user.id, userData.username || 'user')
-          
-          supabase
-            .from('users')
-            .update({ referral_code: code })
-            .eq('id', user.id)
-            .then(({ error }) => {
-              if (error) {
-                console.error("Error updating referral code:", error)
-              }
-            })
-        }
-
-        setReferralCode(code)
-      }
-
-      const { data: referrals, error: referralsError } = await supabase
-        .from('referrals')
-        .select(`
-          id,
-          referred_id,
-          bonus,
-          referral_date,
-          referred_user:users!referrals_referred_id_fkey(
-            username,
-            email
-          )
-        `)
-        .eq('referrer_id', user.id)
-        .order('referral_date', { ascending: false })
-
-      if (referralsError) {
-        console.error("Error fetching referrals:", referralsError)
-        setReferralStats({
-          totalReferrals: 0,
-          totalBonusEarned: 0,
-          pendingReferrals: 0,
-          referrals: []
-        })
-      } else {
-        console.log("📊 Referrals data:", referrals)
-
-        const totalReferrals = referrals?.length || 0
-        const totalBonusEarned = referrals?.reduce((sum: number, r: any) => sum + toNumber(r.bonus), 0) || 0
-        const pendingReferrals = referrals?.filter((r: any) => toNumber(r.bonus) === 0).length || 0
-        const referredIds = (referrals || []).map((r: any) => r.referred_id).filter(Boolean)
-        const purchasedMap: Record<string, boolean> = {}
-
-        if (referredIds.length > 0) {
-          const { data: purchasedMachines, error: purchasedError } = await supabase
-            .from("user_machines")
-            .select("user_id")
-            .in("user_id", referredIds)
-
-          if (purchasedError) {
-            console.error("Error fetching referral purchase status:", purchasedError)
-          } else {
-            ;(purchasedMachines || []).forEach((machine: any) => {
-              if (machine.user_id) purchasedMap[machine.user_id] = true
-            })
-          }
-        }
-
-        setPurchasedReferrals(purchasedMap)
-
-        setReferralStats({
-          totalReferrals,
-          totalBonusEarned,
-          pendingReferrals,
-          referrals: referrals || []
-        })
-      }
-
+      const referrals = statsResult.referrals || []
+      setReferralCode(statsResult.referralCode || "")
+      setReferralStats({
+        totalReferrals: referrals.length,
+        totalBonusEarned: referrals.reduce((sum: number, referral: any) => sum + toNumber(referral.bonus), 0),
+        pendingReferrals: referrals.filter((referral: any) => toNumber(referral.bonus) === 0).length,
+        referrals
+      })
     } catch (error: any) {
       console.error("Failed to load referral data:", error)
-      setReferralStats({
-        totalReferrals: 0,
-        totalBonusEarned: 0,
-        pendingReferrals: 0,
-        referrals: []
-      })
-      
-      const fallbackCode = await generateReferralCode(user.id, 'user')
-      setReferralCode(fallbackCode)
+      setLoadError(error?.message || "Could not load referral data")
     } finally {
       setPageLoading(false)
     }
   }
 
-  const copyReferralLink = () => {
+  const copyReferralLink = async () => {
     if (!referralCode) {
       toast.error("No referral code available")
       return
     }
     
     const referralUrl = `${window.location.origin}/signup?ref=${referralCode}`
-    navigator.clipboard.writeText(referralUrl)
-    setLinkCopied(true)
-    toast.success("Referral link copied!")
-    setTimeout(() => setLinkCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(referralUrl)
+      setLinkCopied(true)
+      toast.success("Referral link copied!")
+      setTimeout(() => setLinkCopied(false), 2000)
+    } catch {
+      toast.error("Could not copy the referral link")
+    }
   }
 
-  const copyReferralCode = () => {
+  const copyReferralCode = async () => {
     if (!referralCode) {
       toast.error("No referral code available")
       return
     }
     
-    navigator.clipboard.writeText(referralCode)
-    setCopied(true)
-    toast.success("Referral code copied!")
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(referralCode)
+      setCopied(true)
+      toast.success("Referral code copied!")
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast.error("Could not copy the referral code")
+    }
   }
 
   const shareViaWhatsApp = () => {
@@ -233,13 +126,17 @@ export default function ReferralsPage() {
   }
 
   const getReferralStatus = (referral: any) => {
-    if (toNumber(referral.bonus) > 0 || purchasedReferrals[referral.referred_id]) {
+    if (toNumber(referral.bonus) > 0) {
       return { 
         status: 'completed', 
-        text: toNumber(referral.bonus) > 0 ? 'Bonus Paid' : 'Purchased', 
+        text: 'Bonus Paid',
         color: 'bg-green-500/20 text-green-400', 
         icon: CheckCircle 
       }
+    }
+
+    if (referral.hasPurchased) {
+      return { status: 'processing', text: 'Bonus processing', color: 'bg-cyan-500/20 text-cyan-300', icon: Clock }
     }
     
     return { 
@@ -275,7 +172,7 @@ export default function ReferralsPage() {
     )
   }
 
-  const referralUrl = `${window.location.origin}/signup?ref=${referralCode}`
+  const referralUrl = referralCode ? `${window.location.origin}/signup?ref=${encodeURIComponent(referralCode)}` : ""
 
   return (
     <div className="min-h-screen relative overflow-hidden">
@@ -285,6 +182,14 @@ export default function ReferralsPage() {
         <DashboardHeader />
 
         <main className="container mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6 lg:py-8 space-y-4 sm:space-y-6 lg:space-y-8">
+          {loadError && (
+            <div role="alert" className="cr-glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-rose-300 text-sm">{loadError}</p>
+              <button onClick={loadReferralData} className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-600">
+                Try again
+              </button>
+            </div>
+          )}
           {/* Page Header */}
           <div className="text-center mb-4 sm:mb-6 lg:mb-8">
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold cr-title cr-hero-text mb-2">

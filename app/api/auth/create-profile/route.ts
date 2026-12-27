@@ -99,11 +99,11 @@ export async function POST(request: NextRequest) {
     const cleanReferralCode = typeof referralCode === "string" ? referralCode.trim() : ""
     let referrerId: string | null = null
 
-    if (cleanReferralCode) {
+    if (cleanReferralCode && /^[a-z0-9]{1,20}$/i.test(cleanReferralCode)) {
       const { data: referrer } = await supabase
         .from("users")
         .select("id, referral_code")
-        .eq("referral_code", cleanReferralCode)
+        .ilike("referral_code", cleanReferralCode)
         .maybeSingle()
 
       if (referrer?.id && referrer.id !== userId) {

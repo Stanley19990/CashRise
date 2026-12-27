@@ -1,12 +1,17 @@
 // lib/referral-service.ts
-import { NotificationService } from './notification-service'
-import { createServiceClient } from './server-auth'
+import { createClient } from '@supabase/supabase-js'
+import { processReferralBonusForMachine } from '@/lib/payment-fulfillment'
 
-const supabase = new Proxy({} as ReturnType<typeof createServiceClient>, {
-  get(_target, prop) {
-    return (createServiceClient() as any)[prop as keyof ReturnType<typeof createServiceClient>]
-  }
-})
+// Initialize Supabase with your existing environment variables
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+
+if (!supabaseUrl || !supabaseServiceKey) {
+  console.error('Missing Supabase environment variables')
+  throw new Error('Missing Supabase environment variables. Please check your .env.local file.')
+}
+
+const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
 export interface Referral {
   id: number
@@ -181,107 +186,10 @@ export class ReferralService {
   // Award referral bonus when referred user buys first machine
   static async awardReferralBonus(referredUserId: string, machineId: string): Promise<ReferralResult> {
     try {
-      console.log('💰 Awarding referral bonus for user:', referredUserId)
-
-      // Find pending referral
-      const { data: referral, error: referralError } = await supabase
-        .from('referrals')
-        .select('*')
-        .eq('referred_id', referredUserId)
-        .eq('bonus', 0)
-        .single()
-
-      if (referralError || !referral) {
-        console.log('No pending referral found')
-        return { success: false, error: 'No pending referral' }
-      }
-
-      // Check if this is user's first machine
-      const { data: userMachines, error: machinesError } = await supabase
-        .from('user_machines')
-        .select('id')
-        .eq('user_id', referredUserId)
-
-      if (machinesError) throw machinesError
-
-      if (userMachines && userMachines.length > 1) {
-        console.log('Not first machine purchase, no bonus awarded')
-        return { success: false, error: 'Not first machine purchase' }
-      }
-
-      const bonusAmountXAF = 1000
-
-      // Update referrer's wallet balance
-      const { data: referrer, error: referrerError } = await supabase
-        .from('users')
-        .select('wallet_balance, total_earned')
-        .eq('id', referral.referrer_id)
-        .single()
-
-      if (referrerError) throw referrerError
-
-      const currentBalance = referrer?.wallet_balance || 0
-      const currentTotalEarned = referrer?.total_earned || 0
-      
-      const newWalletBalance = currentBalance + bonusAmountXAF
-      const newTotalEarned = currentTotalEarned + bonusAmountXAF
-
-      const { error: updateError } = await supabase
-        .from('users')
-        .update({ 
-          wallet_balance: newWalletBalance,
-          total_earned: newTotalEarned
-        })
-        .eq('id', referral.referrer_id)
-
-      if (updateError) throw updateError
-
-      // Update referral bonus amount
-      const { error: updateReferralError } = await supabase
-        .from('referrals')
-        .update({ bonus: bonusAmountXAF })
-        .eq('id', referral.id)
-
-      if (updateReferralError) throw updateReferralError
-
-      // Record transaction
-      const { error: transactionError } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: referral.referrer_id,
-          type: 'referral_bonus',
-          description: 'Referral bonus from new user',
-          amount: bonusAmountXAF,
-          currency: 'XAF',
-          status: 'completed',
-          external_id: `ref_bonus_${referral.id}_${Date.now()}`,
-          metadata: {
-            referred_user_id: referredUserId,
-            machine_id: machineId,
-            referral_id: referral.id
-          }
-        })
-
-      if (transactionError) {
-        console.error('Failed to record transaction:', transactionError)
-      }
-
-      // Send notification
-      await NotificationService.createNotification({
-        user_id: referral.referrer_id,
-        title: '🎉 Referral Bonus Earned!',
-        message: `You earned ${bonusAmountXAF.toLocaleString()} XAF from your referral!`,
-        type: 'success',
-        action_url: '/referrals'
-      })
-
-      console.log('✅ Referral bonus awarded successfully')
-
-      return { 
-        success: true, 
-        bonusAmount: bonusAmountXAF,
-        referrerId: referral.referrer_id
-      }
+      const result = await processReferralBonusForMachine(supabase, referredUserId, machineId)
+      return result.paid
+        ? { success: true, bonusAmount: 1000 }
+        : { success: false, error: result.message }
     } catch (error) {
       console.error('Error awarding referral bonus:', error)
       return { success: false, error: 'Failed to award bonus' }

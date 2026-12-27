@@ -1,106 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
+import { randomBytes } from "crypto"
 import { requireAuthenticatedUser, createServiceClient } from "@/lib/server-auth"
-import { processReferralBonusForMachine } from "@/lib/payment-fulfillment"
 
 export const dynamic = "force-dynamic"
-
-const REFERRAL_SELECT = `
-  id,
-  referred_id,
-  bonus,
-  referral_date,
-  completed_at,
-  referred_user:users!referrals_referred_id_fkey(
-    username,
-    email,
-    created_at
-  )
-`
-
-async function loadReferrals(supabase: any, referrerId: string) {
-  return supabase
-    .from("referrals")
-    .select(REFERRAL_SELECT)
-    .eq("referrer_id", referrerId)
-    .order("referral_date", { ascending: false })
-}
-
-async function repairMissingReferralRows(
-  supabase: any,
-  referrerId: string,
-  referralCode: string,
-  existingReferredIds: Set<string>
-) {
-  const directUsers: any[] = []
-
-  const { data: byId } = await supabase
-    .from("users")
-    .select("id, created_at")
-    .eq("referred_by", referrerId)
-
-  directUsers.push(...(byId || []))
-
-  if (referralCode) {
-    const { data: byCode } = await supabase
-      .from("users")
-      .select("id, created_at")
-      .eq("referred_by", referralCode)
-
-    directUsers.push(...(byCode || []))
-  }
-
-  const rowsToCreate = directUsers
-    .filter((user) => user?.id && user.id !== referrerId && !existingReferredIds.has(user.id))
-    .filter((user, index, rows) => rows.findIndex((candidate) => candidate.id === user.id) === index)
-    .map((user) => ({
-      referrer_id: referrerId,
-      referred_id: user.id,
-      referral_date: user.created_at || new Date().toISOString(),
-      bonus: 0,
-      status: "pending"
-    }))
-
-  if (rowsToCreate.length === 0) return false
-
-  const { error } = await supabase.from("referrals").insert(rowsToCreate)
-  if (error) {
-    console.error("Referral stats repair insert failed:", error)
-    return false
-  }
-
-  return true
-}
-
-async function loadPurchaseMaps(supabase: any, referredIds: string[]) {
-  const purchasedMap: Record<string, boolean> = {}
-  const purchasedAtMap: Record<string, string> = {}
-  const machineTypeMap: Record<string, string> = {}
-
-  if (referredIds.length === 0) {
-    return { purchasedMap, purchasedAtMap, machineTypeMap }
-  }
-
-  const { data: machines, error } = await supabase
-    .from("user_machines")
-    .select("user_id, machine_type_id, purchased_at")
-    .in("user_id", referredIds)
-    .order("purchased_at", { ascending: true })
-
-  if (error) throw error
-
-  ;(machines || []).forEach((machine: any) => {
-    if (!machine.user_id) return
-    purchasedMap[machine.user_id] = true
-    if (!purchasedAtMap[machine.user_id] && machine.purchased_at) {
-      purchasedAtMap[machine.user_id] = machine.purchased_at
-    }
-    if (!machineTypeMap[machine.user_id] && machine.machine_type_id) {
-      machineTypeMap[machine.user_id] = machine.machine_type_id.toString()
-    }
-  })
-
-  return { purchasedMap, purchasedAtMap, machineTypeMap }
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -119,77 +21,102 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: profileError.message }, { status: 500 })
     }
 
-    let { data: referrals, error: referralsError } = await loadReferrals(supabase, auth.user.id)
+    let referralCode = profile?.referral_code || ""
+    if (!referralCode && profile) {
+      const prefix = (profile.username || "user").replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 8) || "user"
+      for (let attempt = 0; attempt < 5 && !referralCode; attempt++) {
+        const candidate = `${prefix}${randomBytes(5).toString("hex").toUpperCase()}`
+        const { data: updated, error: updateError } = await supabase
+          .from("users")
+          .update({ referral_code: candidate })
+          .eq("id", auth.user.id)
+          .is("referral_code", null)
+          .select("referral_code")
+          .maybeSingle()
+        if (!updateError && updated?.referral_code) referralCode = updated.referral_code
+        if (updateError && attempt === 4) throw updateError
+        if (!referralCode) {
+          const { data: current } = await supabase.from("users").select("referral_code").eq("id", auth.user.id).maybeSingle()
+          referralCode = current?.referral_code || ""
+        }
+      }
+    }
+
+    const { data: referrals, error: referralsError } = await supabase
+      .from("referrals")
+      .select(`
+        id,
+        referred_id,
+        bonus,
+        referral_date,
+        completed_at,
+        referred_user:users!referrals_referred_id_fkey(
+          username,
+          email,
+          created_at
+        )
+      `)
+      .eq("referrer_id", auth.user.id)
+      .order("referral_date", { ascending: false })
 
     if (referralsError) {
       return NextResponse.json({ success: false, error: referralsError.message }, { status: 500 })
     }
 
-    const existingReferredIds = new Set<string>(
-      (referrals || [])
-        .map((referral: any) => referral.referred_id)
-        .filter((id: unknown): id is string => typeof id === "string" && id.length > 0)
-    )
+    const referredIds = (referrals || []).map((referral: any) => referral.referred_id).filter(Boolean)
+    const purchasedMap: Record<string, boolean> = {}
+    const purchasedAtMap: Record<string, string> = {}
 
-    const repairedMissingRows = await repairMissingReferralRows(
-      supabase,
-      auth.user.id,
-      profile?.referral_code || "",
-      existingReferredIds
-    )
+    if (referredIds.length > 0) {
+      const { data: purchases, error: machinesError } = await supabase
+        .from("transactions")
+        .select("user_id, created_at, metadata")
+        .in("user_id", referredIds)
+        .eq("type", "machine_purchase")
+        .eq("status", "successful")
+        .order("created_at", { ascending: true })
 
-    if (repairedMissingRows) {
-      const refreshed = await loadReferrals(supabase, auth.user.id)
-      referrals = refreshed.data || []
-      referralsError = refreshed.error
-
-      if (referralsError) {
-        return NextResponse.json({ success: false, error: referralsError.message }, { status: 500 })
+      if (machinesError) {
+        return NextResponse.json({ success: false, error: machinesError.message }, { status: 500 })
       }
+
+      ;(purchases || []).forEach((purchase: any) => {
+        if (!purchase.user_id) return
+        purchasedMap[purchase.user_id] = true
+        if (!purchasedAtMap[purchase.user_id] && purchase.created_at) {
+          purchasedAtMap[purchase.user_id] = purchase.created_at
+        }
+      })
     }
 
-    let referredIds = (referrals || []).map((referral: any) => referral.referred_id).filter(Boolean)
-    let { purchasedMap, purchasedAtMap, machineTypeMap } = await loadPurchaseMaps(supabase, referredIds)
+    const { data: bonusTransactions, error: bonusesError } = await supabase
+      .from("transactions")
+      .select("amount, metadata")
+      .eq("user_id", auth.user.id)
+      .eq("type", "referral_bonus")
+      .eq("status", "completed")
+    if (bonusesError) return NextResponse.json({ success: false, error: bonusesError.message }, { status: 500 })
 
-    const bonusRepairs = await Promise.all(
-      (referrals || [])
-        .filter((referral: any) => {
-          const hasPurchased = Boolean(purchasedMap[referral.referred_id])
-          const hasBonus = Number(referral.bonus || 0) > 0
-          return hasPurchased && !hasBonus && machineTypeMap[referral.referred_id]
-        })
-        .map((referral: any) =>
-          processReferralBonusForMachine(
-            supabase,
-            referral.referred_id,
-            machineTypeMap[referral.referred_id]
-          )
-        )
-    )
-
-    if (bonusRepairs.some((result) => result.paid)) {
-      const refreshed = await loadReferrals(supabase, auth.user.id)
-      referrals = refreshed.data || []
-      referralsError = refreshed.error
-
-      if (referralsError) {
-        return NextResponse.json({ success: false, error: referralsError.message }, { status: 500 })
-      }
-
-      referredIds = (referrals || []).map((referral: any) => referral.referred_id).filter(Boolean)
-      ;({ purchasedMap, purchasedAtMap, machineTypeMap } = await loadPurchaseMaps(supabase, referredIds))
+    const bonusByReferral = new Map<string, number>()
+    const bonusByReferredUser = new Map<string, number>()
+    for (const transaction of bonusTransactions || []) {
+      const amount = Number(transaction.amount) || 0
+      const referralId = transaction.metadata?.referral_id
+      const referredId = transaction.metadata?.referred_user_id
+      if (referralId) bonusByReferral.set(String(referralId), Math.max(amount, bonusByReferral.get(String(referralId)) || 0))
+      if (referredId) bonusByReferredUser.set(String(referredId), Math.max(amount, bonusByReferredUser.get(String(referredId)) || 0))
     }
 
     const enrichedReferrals = (referrals || []).map((referral: any) => ({
       ...referral,
+      bonus: Math.max(Number(referral.bonus) || 0, bonusByReferral.get(String(referral.id)) || 0, bonusByReferredUser.get(String(referral.referred_id)) || 0),
       hasPurchased: Boolean(purchasedMap[referral.referred_id]),
-      purchasedAt: purchasedAtMap[referral.referred_id] || referral.completed_at || null,
-      machineTypeId: machineTypeMap[referral.referred_id] || null
+      purchasedAt: purchasedAtMap[referral.referred_id] || referral.completed_at || null
     }))
 
     return NextResponse.json({
       success: true,
-      referralCode: profile?.referral_code || "",
+      referralCode,
       username: profile?.username || "",
       referrals: enrichedReferrals
     })

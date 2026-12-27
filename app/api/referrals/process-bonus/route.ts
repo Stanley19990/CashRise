@@ -1,43 +1,39 @@
 import { NextRequest, NextResponse } from "next/server"
-import { processReferralBonusForMachine } from "@/lib/payment-fulfillment"
 import { createServiceClient, requireAuthenticatedUser } from "@/lib/server-auth"
+import { extractMachineId } from "@/lib/fapshi-payments"
+import { processReferralBonusForMachine } from "@/lib/payment-fulfillment"
 
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuthenticatedUser(request)
     if (auth.response) return auth.response
 
+    const body = await request.json().catch(() => ({}))
+    if (body?.userId && body.userId !== auth.user.id) {
+      return NextResponse.json({ success: false, error: "Referral user mismatch." }, { status: 403 })
+    }
+
     const supabase = createServiceClient()
-    const { userId, machineId } = await request.json()
-
-    if (!userId) {
-      return NextResponse.json({ success: false, error: "Missing userId" }, { status: 400 })
-    }
-
-    if (userId !== auth.user.id) {
-      return NextResponse.json({ success: false, error: "Referral bonus user mismatch" }, { status: 403 })
-    }
-
-    let targetMachineId = machineId
-
-    if (!targetMachineId) {
-      const { data: latestMachine, error } = await supabase
-        .from("user_machines")
-        .select("machine_type_id")
-        .eq("user_id", userId)
-        .order("purchased_at", { ascending: false })
+    let machineId = body?.machineId ? String(body.machineId) : ""
+    if (!machineId) {
+      const { data: purchase, error } = await supabase
+        .from("transactions")
+        .select("metadata, external_id")
+        .eq("user_id", auth.user.id)
+        .eq("type", "machine_purchase")
+        .eq("status", "successful")
+        .order("created_at", { ascending: true })
         .limit(1)
         .maybeSingle()
-
-      if (error || !latestMachine) {
-        return NextResponse.json({ success: false, error: "Machine not found" }, { status: 404 })
-      }
-
-      targetMachineId = latestMachine.machine_type_id
+      if (error) throw error
+      machineId = extractMachineId(purchase) || ""
     }
 
-    const result = await processReferralBonusForMachine(supabase, userId, targetMachineId.toString())
+    if (!machineId) {
+      return NextResponse.json({ success: false, error: "No confirmed machine purchase found." }, { status: 404 })
+    }
 
+    const result = await processReferralBonusForMachine(supabase, auth.user.id, machineId)
     return NextResponse.json({
       success: true,
       bonusPaid: result.paid,
@@ -45,16 +41,6 @@ export async function POST(request: NextRequest) {
     })
   } catch (error: any) {
     console.error("Referral bonus processing error:", error)
-    return NextResponse.json(
-      { success: false, error: error.message || "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ success: false, error: "Referral bonus could not be processed." }, { status: 500 })
   }
-}
-
-export async function GET() {
-  return NextResponse.json({
-    success: true,
-    message: "Referral bonus API is active"
-  })
 }
