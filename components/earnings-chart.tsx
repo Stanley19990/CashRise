@@ -239,7 +239,7 @@ export function EarningsChart() {
                   borderRadius: "8px",
                   color: "#f1f5f9",
                 }}
-                formatter={(value: number) => [
+                formatter={(value) => [
                   formatMoney(toNumber(value)),
                   "Earnings"
                 ]}
