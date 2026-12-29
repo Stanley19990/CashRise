@@ -144,7 +144,7 @@ export function SignupModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="cr-auth-dialog cr-glass text-slate-100 max-w-md w-[calc(100vw-1rem)] sm:w-full max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] overflow-y-auto overscroll-contain border border-cyan-400/30">
+      <DialogContent className="cr-auth-dialog cr-glass text-slate-100 max-w-md w-[calc(100vw-1rem)] sm:w-full max-h-[calc(100vh-1rem)] max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] overflow-y-auto overscroll-y-contain border border-cyan-400/30">
         <DialogHeader>
           <div className="flex justify-center">
             <CashRiseLogo size={40} />

@@ -306,7 +306,7 @@
 
 .cr-auth-dialog {
   isolation: isolate;
-  overflow: hidden;
+  overflow-x: hidden;
   box-shadow: 0 34px 100px rgba(0, 0, 0, 0.58), 0 0 52px rgba(55, 199, 255, 0.1);
 }
 
