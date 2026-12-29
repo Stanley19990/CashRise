@@ -300,8 +300,8 @@
 }
 
 @keyframes cr-dialog-enter {
-  from { opacity: 0; transform: translate(-50%, -47%) scale(0.965); filter: blur(5px); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0); }
+  from { opacity: 0; scale: 0.965; filter: blur(5px); }
+  to { opacity: 1; scale: 1; filter: blur(0); }
 }
 
 .cr-auth-dialog {

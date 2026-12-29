@@ -15,6 +15,7 @@ type PaymentSelectorProps = {
   description: string
   purpose: string
   transactionType?: string
+  machineId?: string | number
   metadata?: Record<string, unknown>
   onFapshiSelect?: () => void
   onSuccess?: (transactionId?: string) => void
@@ -25,6 +26,7 @@ export function PaymentSelector({
   description,
   purpose,
   transactionType,
+  machineId,
   metadata,
   onFapshiSelect,
   onSuccess
@@ -84,6 +86,7 @@ export function PaymentSelector({
           description,
           purpose,
           type: transactionType,
+          machineId,
           phone: futurapayPhone.trim() || undefined,
           metadata
         })

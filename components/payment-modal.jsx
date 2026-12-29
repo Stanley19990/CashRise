@@ -144,6 +144,7 @@ export function PaymentModal({ open, onOpenChange, machine, user, onPaymentSucce
               description={`Purchase ${machine?.name || "Machine"}`}
               purpose="machine_purchase"
               transactionType="machine_purchase"
+              machineId={machine?.id}
               metadata={{
                 machine_id: machine?.id,
                 machine_name: machine?.name,

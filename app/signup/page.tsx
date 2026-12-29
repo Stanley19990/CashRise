@@ -21,11 +21,7 @@ export default function SignupPage() {
       console.log('🎯 Referral code detected:', refCode)
     }
     
-    const timer = setTimeout(() => {
-      setShowModal(true)
-    }, 100)
-    
-    return () => clearTimeout(timer)
+    setShowModal(true)
   }, [])
 
   const handleCloseModal = () => {
@@ -58,7 +54,9 @@ export default function SignupPage() {
       
       <SignupModal 
         open={showModal}
-        onOpenChange={handleCloseModal}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) handleCloseModal()
+        }}
         initialReferralCode={referralCode}
         onSuccess={handleSuccess}
       />

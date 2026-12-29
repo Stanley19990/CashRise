@@ -85,7 +85,17 @@ export async function POST(request: Request) {
         : Number(transaction.amount || 0)
 
       if (transaction.type === "machine_purchase") {
-        await fulfillMachinePurchase(supabase, transaction)
+        const { error: statusError } = await supabase
+          .from("transactions")
+          .update({
+            status: "successful",
+            provider_transaction_id: transaction_id || null,
+            updated_at: new Date().toISOString(),
+            metadata: nextMetadata
+          })
+          .eq("id", transaction.id)
+        if (statusError) throw statusError
+        await fulfillMachinePurchase(supabase, { ...transaction, status: "successful", metadata: nextMetadata })
       } else if (!metadata.futurapay_wallet_credited) {
         const { data: userData, error: userError } = await supabase
           .from("users")
@@ -120,7 +130,7 @@ export async function POST(request: Request) {
     await supabase
       .from("transactions")
       .update({
-        status: isSuccess ? "completed" : normalizedStatus,
+        status: isSuccess ? (transaction.type === "machine_purchase" ? "successful" : "completed") : normalizedStatus,
         provider_transaction_id: transaction_id || null,
         updated_at: new Date().toISOString(),
         metadata: nextMetadata

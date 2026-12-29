@@ -108,6 +108,13 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    if (machine.is_active === false || machine.is_available === false) {
+      return NextResponse.json(
+        { success: false, error: 'This machine is not available' },
+        { status: 400 }
+      )
+    }
+
     // ✅ FIX: Calculate correct discounted price
     const correctPrice = getDiscountedPrice(machine.price)
 

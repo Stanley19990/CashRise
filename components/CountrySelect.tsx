@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Check, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { CountryInfo, createCustomCountry, getSupportedCountries, normalizeCountry } from "@/lib/currency"
@@ -17,6 +17,8 @@ type CountrySelectProps = {
 export function CountrySelect({ value, onChange, disabled, className }: CountrySelectProps) {
   const { t } = useLanguage()
   const [query, setQuery] = useState("")
+  const [isOpen, setIsOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
   const countries = getSupportedCountries()
   const selectedCountry = normalizeCountry(value || "CM")
 
@@ -42,10 +44,22 @@ export function CountrySelect({ value, onChange, disabled, className }: CountryS
   const handleSelectCountry = (country: CountryInfo) => {
     if (disabled) return
     onChange(country)
+    setQuery("")
+    setIsOpen(false)
   }
 
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener("pointerdown", closeOnOutsidePointer)
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePointer)
+  }, [])
+
   return (
-    <div className="relative z-20 space-y-2 pointer-events-auto">
+    <div ref={rootRef} className="relative z-20 space-y-2 pointer-events-auto">
       <div className="rounded-md border border-cyan-400/30 bg-slate-950/70 p-3 text-left">
         <div className="text-xs font-medium uppercase tracking-wide text-slate-400">Selected country</div>
         <div className="mt-1 flex items-center justify-between gap-3 text-sm text-slate-100">
@@ -62,9 +76,16 @@ export function CountrySelect({ value, onChange, disabled, className }: CountryS
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
         <Input
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onFocus={() => setIsOpen(true)}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setIsOpen(true)
+          }}
           disabled={disabled}
           placeholder={t("searchCountry")}
+          role="combobox"
+          aria-expanded={isOpen}
+          aria-controls="country-options"
           className={cn(
             "h-10 border-cyan-500/40 bg-slate-900/80 pl-9 text-slate-100 placeholder:text-slate-500",
             className
@@ -72,7 +93,7 @@ export function CountrySelect({ value, onChange, disabled, className }: CountryS
         />
       </div>
 
-      <div className="max-h-64 overflow-y-auto rounded-md border border-slate-700/80 bg-slate-950/90 p-1">
+      {isOpen && <div id="country-options" role="listbox" className="absolute left-0 right-0 top-full z-30 mt-2 max-h-64 overflow-y-auto rounded-md border border-slate-700/80 bg-slate-950/95 p-1 shadow-2xl">
         {canUseCustomCountry ? (
           <button
             type="button"
@@ -94,6 +115,8 @@ export function CountrySelect({ value, onChange, disabled, className }: CountryS
                 key={country.code}
                 type="button"
                 disabled={disabled}
+                role="option"
+                aria-selected={isSelected}
                 aria-pressed={isSelected}
                 className={cn(
                   "flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50",
@@ -117,7 +140,7 @@ export function CountrySelect({ value, onChange, disabled, className }: CountryS
         ) : (
           <div className="px-3 py-6 text-center text-sm text-slate-400">{t("noCountryFound")}</div>
         )}
-      </div>
+      </div>}
     </div>
   )
 }
